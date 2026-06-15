@@ -1,0 +1,4 @@
+ID,orderNumber,customerName,orderDate,deliveryDate,status,totalAmount,remarks
+550e8400-e29b-41d4-a716-446655440000,SO-001,John Doe,2026-06-01,2026-06-15,New,5000,Rush order
+550e8400-e29b-41d4-a716-446655440001,SO-002,Steve Smith,2026-06-02,2026-06-20,In Progress,3200,
+550e8400-e29b-41d4-a716-446655440002,SO-003,Will Jacks,2026-06-03,,Delivered,1500,Completed early
