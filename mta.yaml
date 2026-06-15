@@ -1,0 +1,172 @@
+_schema-version: 3.3.0
+ID: sales-order-app
+description: Sales Order CAP Application
+version: 1.0.0
+
+modules:
+  - name: sales-order-app-srv
+    type: nodejs
+    path: gen/srv
+    requires:
+      - name: sales-order-app-auth
+      - name: sales-order-app-db
+    provides:
+      - name: srv-api
+        properties:
+          srv-url: ${default-url}
+    parameters:
+      buildpack: nodejs_buildpack
+      instances: 1
+      memory: 512M
+      disk-quota: 512M
+    build-parameters:
+      builder: npm-ci
+
+  - name: sales-order-app-db-deployer
+    type: hdb
+    path: gen/db
+    requires:
+      - name: sales-order-app-db
+    parameters:
+      buildpack: nodejs_buildpack
+
+  - name: sales-order-app-app-content
+    type: com.sap.application.content
+    path: .
+    requires:
+      - name: sales-order-app-repo-host
+        parameters:
+          content-target: true
+    build-parameters:
+      build-result: resources
+      requires:
+        - name: comsalesordersappsalesorderui
+          artifacts:
+            - comsalesordersappsalesorderui.zip
+          target-path: resources/
+
+  - name: sales-order-app-destination-content
+    type: com.sap.application.content
+    path: .
+    requires:
+      - name: sales-order-app-destination-service
+        parameters:
+          content-target: true
+
+      - name: sales-order-app-repo-host
+        parameters:
+          service-key:
+            name: sales-order-app-repo-host-key
+
+      - name: sales-order-app-auth
+        parameters:
+          service-key:
+            name: sales-order-app-auth-key
+
+      - name: srv-api
+
+    parameters:
+      content:
+        subaccount:
+          existing_destinations_policy: update
+          destinations:
+            - Name: sales-order-api
+              URL: ~{srv-api/srv-url}
+              Authentication: OAuth2UserTokenExchange
+              TokenServiceInstanceName: sales-order-app-auth
+              TokenServiceKeyName: sales-order-app-auth-key
+              HTML5.DynamicDestination: true
+              sap.cloud.service: com.salesordersapp.salesorderui
+
+        instance:
+          existing_destinations_policy: update
+          destinations:
+            - Name: sales-order-app_html5_repo
+              ServiceInstanceName: sales-order-app-html5-service
+              ServiceKeyName: sales-order-app-repo-host-key
+              sap.cloud.service: com.salesordersapp.salesorderui
+
+            - Name: sales-order-app_auth
+              Authentication: OAuth2UserTokenExchange
+              ServiceInstanceName: sales-order-app-auth
+              ServiceKeyName: sales-order-app-auth-key
+
+    build-parameters:
+      no-source: true
+
+  - name: comsalesordersappsalesorderui
+    type: html5
+    path: app/sales-order-ui
+    build-parameters:
+      build-result: dist
+      builder: custom
+      commands:
+        - npm install
+        - npm run build:cf
+      supported-platforms: []
+
+resources:
+  - name: sales-order-app-auth
+    type: org.cloudfoundry.managed-service
+    parameters:
+      path: ./xs-security.json
+      service: xsuaa
+      service-plan: application
+      config:
+        xsappname: sales-order-app-${org}-${space}
+        tenant-mode: dedicated
+        oauth2-configuration:
+          credential-types:
+            - binding-secret
+            - x509
+
+  - name: sales-order-app-db
+    type: com.sap.xs.hdi-container
+    parameters:
+      service: hana
+      service-plan: hdi-shared
+
+  - name: sales-order-app-repo-host
+    type: org.cloudfoundry.managed-service
+    parameters:
+      service: html5-apps-repo
+      service-name: sales-order-app-html5-service
+      service-plan: app-host
+
+  - name: sales-order-app-repo-runtime
+    type: org.cloudfoundry.managed-service
+    parameters:
+      service: html5-apps-repo
+      service-name: sales-order-app-html5-runtime
+      service-plan: app-runtime
+
+  - name: sales-order-app-destination-service
+    type: org.cloudfoundry.managed-service
+    parameters:
+      service: destination
+      service-name: sales-order-app-destination-service
+      service-plan: lite
+      config:
+        HTML5Runtime_enabled: true
+        version: 1.0.0
+        init_data:
+          instance:
+            existing_destinations_policy: update
+            destinations:
+              - Name: ui5
+                URL: https://ui5.sap.com
+                Type: HTTP
+                ProxyType: Internet
+                Authentication: NoAuthentication
+
+parameters:
+  deploy_mode: html5-repo
+  enable-parallel-deployments: true
+
+build-parameters:
+  before-all:
+    - builder: custom
+      commands:
+        - npm ci
+        - npx cds build --production
+

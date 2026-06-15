@@ -1,0 +1,32 @@
+{
+  "xsappname": "sales-order-app",
+  "tenant-mode": "dedicated",
+  "scopes": [
+    {
+      "name": "$XSAPPNAME.SalesOrder.Read",
+      "description": "Read Sales Orders"
+    },
+    {
+      "name": "$XSAPPNAME.SalesOrder.Write",
+      "description": "Create and Update Sales Orders"
+    }
+  ],
+  "role-templates": [
+    {
+      "name": "SalesOrderViewer",
+      "description": "View Sales Orders",
+      "scope-references": [
+        "$XSAPPNAME.SalesOrder.Read"
+      ]
+    },
+    {
+      "name": "SalesOrderManager",
+      "description": "Manage Sales Orders",
+      "scope-references": [
+        "$XSAPPNAME.SalesOrder.Read",
+        "$XSAPPNAME.SalesOrder.Write"
+      ]
+    }
+  ],
+  "attributes": []
+}
