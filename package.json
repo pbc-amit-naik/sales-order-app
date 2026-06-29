@@ -27,13 +27,21 @@
   "sapux": [
     "app/sales-order-ui"
   ],
-  "cds": {
+ "cds": {
     "requires": {
       "db": {
-        "kind": "hana"
+        "kind": "sqlite",
+        "credentials": {
+          "url": "db.sqlite"
+        }
       },
       "[production]": {
-        "auth": "xsuaa"
+        "db": {
+          "kind": "hana"
+        },
+        "auth": {
+          "kind": "xsuaa"
+        }
       }
     }
   }

@@ -16,7 +16,7 @@ entity SalesOrder: cuid, managed {
 entity SalesOrderItem: cuid {
     order: Association to SalesOrder;
     productName: String @mandatory;
-    quantity: Integer @mandatory;
-    unitPrice: Decimal @mandatory;
-    lineTotal: Decimal;
+    quantity : Integer not null @assert.range: [1, 999999];
+    unitPrice : Decimal(15,2) not null @assert.range: [0.01, 9999999999999];
+    @readonly lineTotal : Decimal(15,2) = quantity * unitPrice;
 }

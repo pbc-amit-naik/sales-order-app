@@ -1,22 +1,19 @@
 const cds = require('@sap/cds');
 
-module.exports = class SalesOrderAPI extends cds.ApplicationService {
-    async init() {
-        const { SalesOrder } = this.entities;
+module.exports = cds.service.impl(function () {
 
-        this.before('CREATE', SalesOrder, async req => {
-            const items = req.data.items;
+    const { SalesOrder } = this.entities;
 
-            if (!items || items.length === 0) {
-                req.error(400, 'Order must have at least one item')
-            }
-
-            for (const item of items) {
-                if (item.quantity <= 0) req.error(400, 'Quantity must be greater than zero')
-                if (item.unitPrice <= 0) req.error(400, 'Unit price must be greater than zero')
-            }
-        })
-
-        await super.init();
-    }
-}
+    const { SELECT } = cds.ql;
+    
+    this.before('SAVE', SalesOrder, async req => {
+        const order = req.data;
+        if (!order.items?.length) return req.error(400, 'At least one line item is required');
+        const duplicateOrder = await SELECT.one.from(SalesOrder).where({
+            orderNumber: order.orderNumber,
+            ID: { '!=': order.ID }
+        });
+        if (duplicateOrder) return req.error(400, `Order number '${order.orderNumber}' already exists`);
+        order.totalAmount = order.items.reduce((sum, item) => sum + (Number(item.quantity) * Number(item.unitPrice)), 0);
+    });
+});
